@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import asyncio
 
-from src.cache import HashEmbedder, SemanticCache
-from src.providers import MockProvider
-from src.router import MultiModelRouter, RouterConfig
-from src.types import Request
+from src.engine.cache import HashEmbedder, SemanticCache
+from src.engine.providers import MockProvider
+from src.engine.router import MultiModelRouter, RouterConfig
+from src.engine.types import Request
 
 
 def _build(**overrides):

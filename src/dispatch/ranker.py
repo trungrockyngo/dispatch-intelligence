@@ -1,5 +1,5 @@
 """
-Candidate ranker.
+Candidate ranker (dispatch domain).
 
 Given a parsed Intent and a list of candidate technicians, return them
 ordered by predicted outcome quality. Start heuristic (distance × rating
@@ -8,9 +8,8 @@ on.
 
 For non-technical readers: after the router understands what the customer
 needs, we usually have 5–20 technicians who *could* do the job. This file
-decides who goes first. The heuristic is a hand-tuned weighted recipe;
-the LightGBM version learns the recipe from past jobs. The heuristic
-never goes away — it is the baseline the ML models must beat.
+decides who goes first. The heuristic never goes away — it is the
+baseline the ML models must beat.
 """
 from __future__ import annotations
 
@@ -18,7 +17,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional, Protocol
 
-from src.types import Candidate, Intent
+from src.dispatch.types import Candidate, Intent
 
 
 @dataclass
@@ -40,13 +39,7 @@ class Ranker(Protocol):
 
 @dataclass
 class HeuristicRanker:
-    """
-    Weighted-sum baseline. Ships in production from day one.
-
-    Weights are tuned by hand — and stay tuned by hand until we have ~500
-    labelled outcomes. This class is also the *baseline* the ML models
-    must beat in A/B tests. Never delete it.
-    """
+    """Weighted-sum baseline. Ships in production from day one."""
 
     w_rating: float = 0.35
     w_distance: float = 0.25
@@ -88,13 +81,7 @@ class HeuristicRanker:
 
 @dataclass
 class LightGBMRanker:
-    """
-    Gradient-boosted outcome-predictor.
-
-    Train on (intent, tech, outcome) tuples. The model learns the
-    non-linear feature interactions that a weighted sum cannot express.
-    MVP stubs `train()`; the notebook walks the full training.
-    """
+    """Gradient-boosted outcome-predictor."""
 
     model: Optional[object] = None
     feature_names: list[str] = field(default_factory=lambda: [

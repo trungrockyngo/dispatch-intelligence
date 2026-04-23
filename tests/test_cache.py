@@ -5,8 +5,8 @@ import asyncio
 
 import numpy as np
 
-from src.cache import SemanticCache
-from src.types import Response
+from src.engine.cache import SemanticCache
+from src.engine.types import Response
 
 
 class FixedEmbedder:

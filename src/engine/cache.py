@@ -20,7 +20,7 @@ from typing import Optional, Protocol
 
 import numpy as np
 
-from src.types import Response
+from src.engine.types import Response
 
 
 class EmbedderProto(Protocol):

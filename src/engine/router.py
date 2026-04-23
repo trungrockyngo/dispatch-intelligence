@@ -9,23 +9,16 @@ models. Simple requests waste money on big models; complex requests fail
 on small ones. The router picks the right model, caches semantically,
 falls back on failure.
 
-For non-technical readers: imagine a receptionist who looks at each
-incoming question and decides — is this a "what are your hours?" question
-(send to a junior) or a "diagnose my broken machine" question (send to
-a senior)? That is the router. It also remembers answers it has given
-before (the cache) and calls a colleague if the first person does not
-respond (the fallback).
-
-Read this file top-to-bottom to understand the whole project.
+Read this file top-to-bottom to understand the whole engine.
 """
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
 
-from src.cache import SemanticCache
-from src.providers import LLMProvider, ProviderError, RateLimitError
-from src.types import Complexity, Request, Response
+from src.engine.cache import SemanticCache
+from src.engine.providers import LLMProvider, ProviderError, RateLimitError
+from src.engine.types import Complexity, Request, Response
 
 
 @dataclass
@@ -66,21 +59,16 @@ class MultiModelRouter:
     config: RouterConfig = field(default_factory=RouterConfig)
 
     async def route(self, request: Request) -> Response:
-        # 1. Semantic cache lookup — free answers have zero cost.
         cached = await self.cache.lookup(
             request.text, threshold=self.config.cache_similarity_threshold
         )
         if cached is not None:
             return cached
 
-        # 2. Classify complexity (heuristic for MVP; classifier in prod).
         complexity = self._classify_complexity(request)
-
-        # 3. Select primary provider by role.
         primary_key = self._select_provider_key(complexity)
         primary = self.providers[primary_key]
 
-        # 4. Execute with fallback on any recoverable failure.
         prompt = self._build_prompt(request)
         try:
             response = await primary.complete(
@@ -92,7 +80,6 @@ class MultiModelRouter:
             )
             response.fallback_reason = str(e)
 
-        # 5. Cache for future lookups.
         await self.cache.store(request.text, response)
         return response
 

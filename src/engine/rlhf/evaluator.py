@@ -12,8 +12,8 @@ from typing import Iterable
 
 import torch
 
-from src.rlhf.dpo_trainer import DPOTrainer
-from src.types import PreferencePair
+from src.engine.rlhf.dpo_trainer import DPOTrainer
+from src.engine.types import PreferencePair
 
 
 @dataclass

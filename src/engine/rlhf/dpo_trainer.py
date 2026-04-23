@@ -8,11 +8,6 @@ Core insight: instead of training a reward model and then running PPO,
 directly optimize the policy to prefer 'chosen' responses over 'rejected'
 responses while staying close to a reference policy via implicit KL
 regularization.
-
-For non-technical readers: DPO is how we teach the system "this answer
-was better than that answer" using actual production outcomes (5-star
-job vs 2-star job). It is fundamentally different from fine-tuning on
-labels, and it is what lets quality compound over time.
 """
 from __future__ import annotations
 
@@ -22,7 +17,7 @@ from typing import Optional
 import torch
 import torch.nn.functional as F
 
-from src.types import PreferencePair
+from src.engine.types import PreferencePair
 
 
 @dataclass
@@ -36,13 +31,7 @@ class DPOConfig:
 
 
 class DPOTrainer:
-    """
-    Train a language-model policy directly from preference pairs.
-
-    Given (prompt, chosen, rejected) triples, make the policy prefer
-    `chosen` over `rejected`, while a frozen reference model stops the
-    policy drifting too far from its starting point.
-    """
+    """Train a language-model policy directly from preference pairs."""
 
     def __init__(
         self,
@@ -67,16 +56,7 @@ class DPOTrainer:
         reference_logp_chosen: torch.Tensor,
         reference_logp_rejected: torch.Tensor,
     ) -> torch.Tensor:
-        """
-        DPO loss from Rafailov et al. 2023, equation 7.
-
-        Intuition in three lines:
-          - We want policy to give *higher* log-prob to chosen than to rejected.
-          - The reference model is an anchor preventing runaway drift.
-          - beta controls how tightly we must stay near the reference.
-
-        The minus-logsigmoid form is the Bradley-Terry preference likelihood.
-        """
+        """DPO loss from Rafailov et al. 2023, equation 7."""
         chosen_logratio = policy_logp_chosen - reference_logp_chosen
         rejected_logratio = policy_logp_rejected - reference_logp_rejected
 

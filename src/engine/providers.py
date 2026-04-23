@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from typing import Protocol
 
-from src.types import Response
+from src.engine.types import Response
 
 
 class ProviderError(Exception):
@@ -40,13 +40,7 @@ class LLMProvider(Protocol):
 
 @dataclass
 class MockProvider:
-    """
-    A zero-API-key provider for demos and tests.
-
-    Deterministic text out, configurable fake latency, optional simulated
-    failures. Lets the demo run out of the box and the tests run in CI
-    with no secrets.
-    """
+    """A zero-API-key provider for demos and tests."""
 
     name: str = "mock"
     fake_latency_ms: int = 50

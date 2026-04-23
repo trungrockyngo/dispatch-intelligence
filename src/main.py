@@ -4,11 +4,12 @@ CLI entry point.
 Usage:
     python -m src.main --help
     python -m src.main run-demo             # full pipeline, mock providers
-    python -m src.main run-demo --real      # use real OpenAI/Anthropic keys
+    python -m src.main run-demo --real      # use real provider API keys
     python -m src.main train-dpo            # run a DPO training pass on GPT-2
 
-This file has zero business logic; it only wires modules together. Every
-import is lazy so `--help` runs without pulling in torch/transformers.
+This file has zero business logic; it only wires engine + dispatch modules
+together. Every import is lazy so `--help` runs without pulling in
+torch/transformers.
 """
 from __future__ import annotations
 
@@ -32,11 +33,11 @@ def build_router(real: bool = False):
       - complex  → Claude Sonnet 4.6 (paid, best) else GPT-4o
       - fallback → Claude Haiku 4.5  (paid, cheap) else gpt-4o-mini
     """
-    from src.cache import HashEmbedder, SemanticCache
-    from src.providers import (
+    from src.engine.cache import HashEmbedder, SemanticCache
+    from src.engine.providers import (
         AnthropicProvider, GoogleAIProvider, MockProvider, OpenAIProvider,
     )
-    from src.router import MultiModelRouter, RouterConfig
+    from src.engine.router import MultiModelRouter, RouterConfig
 
     has_google = bool(os.environ.get("GOOGLE_API_KEY"))
     has_anthropic = bool(os.environ.get("ANTHROPIC_API_KEY"))
@@ -68,8 +69,9 @@ def build_router(real: bool = False):
 
 
 async def run_demo(real: bool = False) -> None:
-    from src.ranker import HeuristicRanker, TechFeatures
-    from src.types import Intent, Request, ServiceType
+    from src.dispatch.ranker import HeuristicRanker, TechFeatures
+    from src.dispatch.types import Intent, ServiceType
+    from src.engine.types import Request
 
     print("=" * 60)
     print("  DISPATCH INTELLIGENCE — MVP DEMO")
@@ -120,8 +122,8 @@ def train_dpo() -> None:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    from src.rlhf.dpo_trainer import DPOConfig, DPOTrainer
-    from src.types import PreferencePair
+    from src.engine.rlhf.dpo_trainer import DPOConfig, DPOTrainer
+    from src.engine.types import PreferencePair
 
     print("Loading GPT-2 as base policy... (first run downloads ~500MB)")
     tok = AutoTokenizer.from_pretrained("gpt2")

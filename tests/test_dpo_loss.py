@@ -11,7 +11,7 @@ import math
 
 import torch
 
-from src.rlhf.dpo_trainer import DPOConfig, DPOTrainer
+from src.engine.rlhf.dpo_trainer import DPOConfig, DPOTrainer
 
 
 def _trainer(beta: float = 0.1) -> DPOTrainer:
