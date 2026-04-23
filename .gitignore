@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Testing / linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Model artifacts
+checkpoints/
+*.bin
+*.pt
+*.ckpt
+*.safetensors
+
+# Generated data (seed data IS checked in; generated is not)
+/data/generated/
+
+# Secrets
+.env
+.env.local
