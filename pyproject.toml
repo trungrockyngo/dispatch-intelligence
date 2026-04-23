@@ -16,6 +16,7 @@ dependencies = [
     "pandas>=2.2",
     "numpy>=1.26",
     "sentence-transformers>=3.0",
+    "google-genai>=0.4",
 ]
 
 [project.optional-dependencies]

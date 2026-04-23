@@ -128,10 +128,45 @@ class AnthropicProvider:
         )
 
 
+@dataclass
+class GoogleAIProvider:
+    """Wraps Google AI Studio (Gemini). Reads API key from GOOGLE_API_KEY."""
+
+    model: str = "gemini-2.0-flash"
+    name: str = "google"
+
+    async def complete(self, prompt: str, timeout_ms: int = 3000) -> Response:
+        from google import genai
+
+        client = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
+        t0 = time.time()
+        try:
+            result = await client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+            )
+        except Exception as e:
+            raise ProviderError(f"Google AI error: {e}") from e
+        latency_ms = int((time.time() - t0) * 1000)
+        text = (result.text or "").strip()
+        cost = _estimate_google_cost(self.model, prompt, text)
+        return Response(
+            text=text,
+            model_used=f"google:{self.model}",
+            latency_ms=latency_ms,
+            cost_usd=cost,
+        )
+
+
 _OPENAI_PRICES = {"gpt-4o-mini": (0.15, 0.60), "gpt-4o": (2.50, 10.00)}
 _ANTHROPIC_PRICES = {
     "claude-haiku-4-5-20251001": (0.80, 4.00),
     "claude-sonnet-4-6": (3.00, 15.00),
+}
+_GOOGLE_PRICES = {
+    "gemini-2.0-flash": (0.10, 0.40),
+    "gemini-2.0-flash-lite": (0.075, 0.30),
+    "gemini-1.5-pro": (1.25, 5.00),
 }
 
 
@@ -142,4 +177,9 @@ def _estimate_openai_cost(model: str, prompt: str, completion: str) -> float:
 
 def _estimate_anthropic_cost(model: str, prompt: str, completion: str) -> float:
     in_price, out_price = _ANTHROPIC_PRICES.get(model, (1.0, 4.0))
+    return (len(prompt) / 4 * in_price + len(completion) / 4 * out_price) / 1_000_000
+
+
+def _estimate_google_cost(model: str, prompt: str, completion: str) -> float:
+    in_price, out_price = _GOOGLE_PRICES.get(model, (0.10, 0.40))
     return (len(prompt) / 4 * in_price + len(completion) / 4 * out_price) / 1_000_000

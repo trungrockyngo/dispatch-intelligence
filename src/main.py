@@ -23,16 +23,39 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def build_router(real: bool = False):
+    """
+    Wire up the router for either demo (mocks) or real multi-provider use.
+
+    Real mode picks the cheapest-for-the-quality mix from whichever API keys
+    are present:
+      - simple   → Gemini 2.0 Flash  (free tier) else gpt-4o-mini
+      - complex  → Claude Sonnet 4.6 (paid, best) else GPT-4o
+      - fallback → Claude Haiku 4.5  (paid, cheap) else gpt-4o-mini
+    """
     from src.cache import HashEmbedder, SemanticCache
-    from src.providers import AnthropicProvider, MockProvider, OpenAIProvider
+    from src.providers import (
+        AnthropicProvider, GoogleAIProvider, MockProvider, OpenAIProvider,
+    )
     from src.router import MultiModelRouter, RouterConfig
 
-    if real and os.environ.get("OPENAI_API_KEY") and os.environ.get("ANTHROPIC_API_KEY"):
-        providers = {
-            "simple":   OpenAIProvider(model="gpt-4o-mini"),
-            "complex":  OpenAIProvider(model="gpt-4o"),
-            "fallback": AnthropicProvider(model="claude-haiku-4-5-20251001"),
-        }
+    has_google = bool(os.environ.get("GOOGLE_API_KEY"))
+    has_anthropic = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    has_openai = bool(os.environ.get("OPENAI_API_KEY"))
+
+    if real and (has_google or has_anthropic or has_openai):
+        simple = (
+            GoogleAIProvider(model="gemini-2.0-flash") if has_google
+            else OpenAIProvider(model="gpt-4o-mini")
+        )
+        complex_ = (
+            AnthropicProvider(model="claude-sonnet-4-6") if has_anthropic
+            else OpenAIProvider(model="gpt-4o")
+        )
+        fallback = (
+            AnthropicProvider(model="claude-haiku-4-5-20251001") if has_anthropic
+            else OpenAIProvider(model="gpt-4o-mini")
+        )
+        providers = {"simple": simple, "complex": complex_, "fallback": fallback}
         cache = SemanticCache()
     else:
         providers = {
